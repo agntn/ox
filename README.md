@@ -22,7 +22,8 @@ import { defineConfig } from "oxlint";
 import oxlint from "@agntn/ox/oxlint";
 
 export default defineConfig({
-  extends: [oxlint],
+  ...oxlint,
+  rules: { ...oxlint.rules },
   ignorePatterns: ["dist", "coverage"],
 });
 ```
@@ -47,9 +48,16 @@ start when a JSON and a TypeScript configuration sit in the same directory.
 other decision belongs in this package, so that changing it once changes it
 everywhere.
 
-oxlint merges `extends` first to last, so a repository-local rule wins over the
-shared one. oxfmt has no `extends` — consumers spread the object, and a local
-key wins the same way.
+Compose by spreading, never through `extends`. As of oxlint 1.78.0 `extends`
+inherits rule severity but drops rule options — `complexity: ["error", { max: 9 }]`
+arrives as a bare `"deny"` and falls back to the default threshold, and
+`prefer-readonly-parameter-types` loses its allow list. It happens in the JSON
+path and the TypeScript path alike. Spreading composes the object in JavaScript,
+before oxlint parses anything, so nothing is lost.
+
+A repository-local key wins over the shared one, which is why local rules go in
+as `rules: { ...oxlint.rules, "some-rule": "off" }` — spreading a bare `rules`
+key would drop the shared set entirely.
 
 ## Why one package
 

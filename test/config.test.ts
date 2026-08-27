@@ -39,6 +39,19 @@ describe("oxlint config", () => {
       }),
     ).not.toThrow();
   });
+
+  it("keeps rule options in the effective configuration", () => {
+    const directory = stage(".oxlintrc.json", oxlint);
+
+    const printed = execFileSync(join(root, "node_modules/.bin/oxlint"), ["--print-config"], {
+      cwd: directory,
+      encoding: "utf8",
+      stdio: "pipe",
+    });
+    const effective = JSON.parse(printed) as { rules: Record<string, unknown> };
+
+    expect(effective.rules["complexity"]).toEqual(["deny", [{ max: 9, variant: "classic" }]]);
+  });
 });
 
 describe("oxfmt config", () => {

@@ -54,6 +54,7 @@ dist/            - build output (generated)
 
 - Consuming repositories keep `oxlint`, `oxfmt` and `oxlint-tsgolint` as their own direct dev dependencies; package managers link only direct dependencies into `node_modules/.bin`, which the editor integration needs.
 - `ignorePatterns` is the only setting expected to stay repository-local.
+- Consumers compose by spreading, not through `extends`: oxlint 1.78.0 inherits rule severity through `extends` but drops rule options, in the JSON and TypeScript paths alike. Verified against `oxlint --print-config`.
 
 ## Contributions
 

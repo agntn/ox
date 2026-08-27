@@ -3,18 +3,26 @@ import type { OxlintConfig } from "oxlint";
 /**
  * Shared oxlint policy for `@agntn` repositories.
  *
- * Consume it through `extends` and keep only repository-local settings in the
- * repository — in practice that is `ignorePatterns` and nothing else:
+ * Spread it, and keep only repository-local settings in the repository — in
+ * practice that is `ignorePatterns` and nothing else:
  *
  * ```ts
  * import { defineConfig } from "oxlint";
  * import oxlint from "@agntn/ox/oxlint";
  *
  * export default defineConfig({
- *   extends: [oxlint],
+ *   ...oxlint,
+ *   rules: { ...oxlint.rules },
  *   ignorePatterns: ["dist", "coverage"],
  * });
  * ```
+ *
+ * Do not reach for `extends`. As of oxlint 1.78.0 it inherits rule severity but
+ * drops rule options, in both the JSON and the TypeScript configuration path:
+ * `complexity` arrives as a bare `"deny"` and silently falls back to its
+ * default threshold, and `prefer-readonly-parameter-types` loses its allow
+ * list. Spreading composes the object before oxlint ever sees it, so the
+ * options survive.
  *
  * `options.typeAware` needs `oxlint-tsgolint` installed in the consuming
  * repository; the configuration alone does not pull it in.
