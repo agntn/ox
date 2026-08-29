@@ -130,10 +130,14 @@ try {
   );
   writeFileSync(join(workspace, "sample.ts"), `export const value = "ok";\n`);
 
-  execFileSync("pnpm", ["install", "--offline", "--ignore-scripts", "--no-frozen-lockfile"], {
-    cwd: workspace,
-    stdio: "inherit",
-  });
+  execFileSync(
+    "pnpm",
+    ["install", "--prefer-offline", "--ignore-scripts", "--no-frozen-lockfile"],
+    {
+      cwd: workspace,
+      stdio: "inherit",
+    },
+  );
   execFileSync("pnpm", ["exec", "tsc", "--noEmit"], { cwd: workspace, stdio: "inherit" });
   execFileSync("pnpm", ["exec", "oxlint", "sample.ts"], {
     cwd: workspace,
