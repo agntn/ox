@@ -2,4 +2,4 @@ import { defineConfig } from "oxlint";
 
 import oxlint from "./src/oxlint.ts";
 
-export default defineConfig({ extends: [oxlint] });
+export default defineConfig({ ...oxlint, rules: { ...oxlint.rules } });

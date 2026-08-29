@@ -1,14 +1,29 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import oxfmt from "../src/oxfmt.ts";
 import oxlint from "../src/oxlint.ts";
 
 const root = join(import.meta.dirname, "..");
+const stagedDirectories = new Set<string>();
+
+type EffectiveConfig = {
+  options?: { typeAware?: boolean };
+  rules: Record<string, unknown>;
+};
+
+type JsonRecord = Record<string, unknown>;
+
+afterEach(() => {
+  for (const directory of stagedDirectories) {
+    rmSync(directory, { force: true, recursive: true });
+  }
+  stagedDirectories.clear();
+});
 
 /**
  * Writes a configuration into a throwaway directory, so the tools load it the
@@ -20,8 +35,40 @@ const root = join(import.meta.dirname, "..");
  */
 function stage(name: string, config: unknown): string {
   const directory = mkdtempSync(join(tmpdir(), "agntn-ox-"));
+  stagedDirectories.add(directory);
   writeFileSync(join(directory, name), JSON.stringify(config));
   return directory;
+}
+
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isEffectiveConfig(value: unknown): value is EffectiveConfig {
+  if (!isRecord(value) || !isRecord(value.rules)) {
+    return false;
+  }
+  if (value.options === undefined) {
+    return true;
+  }
+  return (
+    isRecord(value.options) &&
+    (value.options.typeAware === undefined || typeof value.options.typeAware === "boolean")
+  );
+}
+
+function printOxlintConfig(cwd: string): EffectiveConfig {
+  const printed = execFileSync(join(root, "node_modules/.bin/oxlint"), ["--print-config"], {
+    cwd,
+    encoding: "utf8",
+    stdio: "pipe",
+  });
+  const effective: unknown = JSON.parse(printed);
+  if (!isEffectiveConfig(effective)) {
+    throw new TypeError("oxlint must print a configuration object with rules");
+  }
+
+  return effective;
 }
 
 describe("oxlint config", () => {
@@ -42,14 +89,15 @@ describe("oxlint config", () => {
 
   it("keeps rule options in the effective configuration", () => {
     const directory = stage(".oxlintrc.json", oxlint);
+    const effective = printOxlintConfig(directory);
 
-    const printed = execFileSync(join(root, "node_modules/.bin/oxlint"), ["--print-config"], {
-      cwd: directory,
-      encoding: "utf8",
-      stdio: "pipe",
-    });
-    const effective = JSON.parse(printed) as { rules: Record<string, unknown> };
+    expect(effective.rules["complexity"]).toEqual(["deny", [{ max: 9, variant: "classic" }]]);
+  });
 
+  it("uses the complete shared policy in this repository", () => {
+    const effective = printOxlintConfig(root);
+
+    expect(effective.options?.typeAware).toBe(true);
     expect(effective.rules["complexity"]).toEqual(["deny", [{ max: 9, variant: "classic" }]]);
   });
 });
