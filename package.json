@@ -36,9 +36,12 @@
     "lint:fix": "oxlint . --fix && oxfmt .",
     "typecheck": "tsc --noEmit",
     "test": "vitest --run",
+    "test:package": "node verify-package.ts",
     "test:watch": "vitest",
+    "verify": "pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run test:package",
     "prepack": "pnpm run build",
-    "release": "pnpm test && pnpm build && changelogen --release --push"
+    "prepublishOnly": "pnpm run verify",
+    "release": "pnpm run verify && changelogen --release --push --clean"
   },
   "devDependencies": {
     "@types/node": "26.2.0",
@@ -52,7 +55,8 @@
   },
   "peerDependencies": {
     "oxfmt": ">=0.63.0",
-    "oxlint": ">=1.78.0"
+    "oxlint": ">=1.78.0",
+    "oxlint-tsgolint": ">=7.0.2001"
   },
   "engines": {
     "node": ">=24"

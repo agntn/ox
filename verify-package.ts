@@ -1,0 +1,184 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
+
+const root = import.meta.dirname;
+const workspace = mkdtempSync(join(tmpdir(), "agntn-ox-consumer-"));
+const dependencyNames = ["oxfmt", "oxlint", "oxlint-tsgolint", "typescript"] as const;
+
+type DependencyName = (typeof dependencyNames)[number];
+type DependencyVersions = Record<DependencyName, string>;
+type JsonRecord = Record<string, unknown>;
+
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readDependencyVersions(): DependencyVersions {
+  const manifest: unknown = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  if (!isRecord(manifest)) {
+    throw new TypeError("package.json must contain an object");
+  }
+
+  const dependencies = manifest.devDependencies;
+  if (!isRecord(dependencies)) {
+    throw new TypeError("package.json must contain devDependencies");
+  }
+
+  const readVersion = (name: DependencyName): string => {
+    const version = dependencies[name];
+    if (typeof version !== "string") {
+      throw new TypeError(`package.json must pin ${name}`);
+    }
+    return version;
+  };
+
+  return {
+    oxfmt: readVersion("oxfmt"),
+    oxlint: readVersion("oxlint"),
+    "oxlint-tsgolint": readVersion("oxlint-tsgolint"),
+    typescript: readVersion("typescript"),
+  };
+}
+
+function readEffectiveRules(value: string): JsonRecord {
+  const effective: unknown = JSON.parse(value);
+  if (
+    !isRecord(effective) ||
+    !isRecord(effective.options) ||
+    effective.options.typeAware !== true ||
+    !isRecord(effective.rules)
+  ) {
+    throw new TypeError("oxlint must print a type-aware configuration with rules");
+  }
+
+  return effective.rules;
+}
+
+try {
+  execFileSync("pnpm", ["pack", "--pack-destination", workspace], {
+    cwd: root,
+    stdio: "inherit",
+  });
+
+  const tarballs = readdirSync(workspace).filter((name) => name.endsWith(".tgz"));
+  assert.equal(tarballs.length, 1, "pnpm pack should produce exactly one tarball");
+  const [tarballName] = tarballs;
+  assert.ok(tarballName);
+
+  const tarball = join(workspace, tarballName);
+  const contents = execFileSync("tar", ["-tf", tarball], { encoding: "utf8" })
+    .trim()
+    .split("\n")
+    .sort();
+
+  assert.deepEqual(contents, [
+    "package/LICENSE",
+    "package/README.md",
+    "package/dist/oxfmt.d.mts",
+    "package/dist/oxfmt.mjs",
+    "package/dist/oxlint.d.mts",
+    "package/dist/oxlint.mjs",
+    "package/package.json",
+  ]);
+
+  const versions = readDependencyVersions();
+  writeFileSync(
+    join(workspace, "package.json"),
+    `${JSON.stringify(
+      {
+        private: true,
+        type: "module",
+        devDependencies: {
+          "@agntn/ox": `file:${basename(tarball)}`,
+          oxfmt: versions.oxfmt,
+          oxlint: versions.oxlint,
+          "oxlint-tsgolint": versions["oxlint-tsgolint"],
+          typescript: versions.typescript,
+        },
+      },
+      undefined,
+      2,
+    )}\n`,
+  );
+  writeFileSync(
+    join(workspace, "tsconfig.json"),
+    `${JSON.stringify(
+      {
+        compilerOptions: {
+          module: "nodenext",
+          moduleResolution: "nodenext",
+          noEmit: true,
+          strict: true,
+          target: "esnext",
+        },
+        include: ["*.ts"],
+      },
+      undefined,
+      2,
+    )}\n`,
+  );
+  writeFileSync(
+    join(workspace, "oxlint.config.ts"),
+    `import { defineConfig } from "oxlint";\nimport oxlint from "@agntn/ox/oxlint";\n\nexport default defineConfig({ ...oxlint, rules: { ...oxlint.rules } });\n`,
+  );
+  writeFileSync(
+    join(workspace, "oxfmt.config.ts"),
+    `import { defineConfig } from "oxfmt";\nimport oxfmt from "@agntn/ox/oxfmt";\n\nexport default defineConfig({ ...oxfmt });\n`,
+  );
+  writeFileSync(join(workspace, "sample.ts"), `export const value = "ok";\n`);
+
+  execFileSync("pnpm", ["install", "--offline", "--ignore-scripts", "--no-frozen-lockfile"], {
+    cwd: workspace,
+    stdio: "inherit",
+  });
+  execFileSync("pnpm", ["exec", "tsc", "--noEmit"], { cwd: workspace, stdio: "inherit" });
+  execFileSync("pnpm", ["exec", "oxlint", "sample.ts"], {
+    cwd: workspace,
+    stdio: "inherit",
+  });
+  execFileSync("pnpm", ["exec", "oxfmt", "--check", "sample.ts"], {
+    cwd: workspace,
+    stdio: "inherit",
+  });
+
+  const printed = execFileSync("pnpm", ["exec", "oxlint", "--print-config"], {
+    cwd: workspace,
+    encoding: "utf8",
+  });
+  const rules = readEffectiveRules(printed);
+
+  assert.deepEqual(rules.complexity, ["deny", [{ max: 9, variant: "classic" }]]);
+  assert.deepEqual(rules["max-depth"], ["deny", [{ max: 4 }]]);
+  assert.deepEqual(rules["typescript/prefer-nullish-coalescing"], [
+    "deny",
+    [{ ignorePrimitives: { string: true } }],
+  ]);
+  assert.deepEqual(rules["typescript/prefer-readonly-parameter-types"], [
+    "deny",
+    [
+      {
+        allow: [
+          { from: "file", name: "ToolResult" },
+          {
+            from: "package",
+            name: "ExtensionAPI",
+            package: "@earendil-works/pi-coding-agent",
+          },
+          {
+            from: "package",
+            name: ["ExtensionAPI", "ToolDefinition"],
+            package: "@oh-my-pi/pi-coding-agent",
+          },
+        ],
+        ignoreInferredTypes: true,
+      },
+    ],
+  ]);
+
+  console.log("Package verification passed.");
+} finally {
+  rmSync(workspace, { force: true, recursive: true });
+}

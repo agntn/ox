@@ -6,7 +6,9 @@ Keep AGENTS.md updated with project status.
 
 - The shared oxlint policy is complete and verified: it mirrors the rule set that `_template` and `web` already run.
 - The shared oxfmt policy ships empty on purpose — every repository currently formats on oxfmt defaults.
-- The package is not published yet; no repository consumes it.
+- The packed artifact is verified in an isolated consumer against its runtime exports, declarations, tool loading and effective rule options.
+- CI actions are immutable pins, and the tag workflow verifies the full package before OIDC publication.
+- The package is not published yet; no repository consumes it. The first npm publish must be manual before npm can accept the trusted publisher.
 
 ## Stack
 
@@ -24,21 +26,24 @@ Keep AGENTS.md updated with project status.
 - `pnpm dev` - stub build for development
 - `pnpm build` - production build
 - `pnpm test` - run tests once
+- `pnpm test:package` - pack and verify the package in an isolated consumer
 - `pnpm test:watch` - run tests in watch mode
 - `pnpm lint` - lint + format check
 - `pnpm lint:fix` - auto-fix lint + format
 - `pnpm typecheck` - type checking
-- `pnpm release` - test, build, and release
+- `pnpm verify` - run every local release gate
+- `pnpm release` - verify, update the changelog, commit, tag and push
 
 ## Structure
 
 ```
-src/oxlint.ts    - shared oxlint policy
-src/oxfmt.ts     - shared oxfmt policy
-oxlint.config.ts - this repository lints itself with src/oxlint.ts
-oxfmt.config.ts  - this repository formats itself with src/oxfmt.ts
-test/            - tests
-dist/            - build output (generated)
+src/oxlint.ts     - shared oxlint policy
+src/oxfmt.ts      - shared oxfmt policy
+oxlint.config.ts  - this repository lints itself with src/oxlint.ts
+oxfmt.config.ts   - this repository formats itself with src/oxfmt.ts
+test/              - source-level tests
+verify-package.ts - packed consumer verification
+dist/              - build output (generated)
 ```
 
 ## Conventions
@@ -52,7 +57,7 @@ dist/            - build output (generated)
 
 ## Consumers
 
-- Consuming repositories keep `oxlint`, `oxfmt` and `oxlint-tsgolint` as their own direct dev dependencies; package managers link only direct dependencies into `node_modules/.bin`, which the editor integration needs.
+- Consuming repositories keep `oxlint`, `oxfmt` and `oxlint-tsgolint` as direct dev dependencies. The editor needs local `oxlint` and `oxfmt` binaries, while the explicit `oxlint-tsgolint` entry avoids relying on automatic peer installation.
 - `ignorePatterns` is the only setting expected to stay repository-local.
 - Consumers compose by spreading, not through `extends`: oxlint 1.78.0 inherits rule severity through `extends` but drops rule options, in the JSON and TypeScript paths alike. Verified against `oxlint --print-config`.
 

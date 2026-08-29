@@ -8,11 +8,11 @@ Shared oxlint and oxfmt configuration for agntn repositories.
 pnpm add -D @agntn/ox oxlint oxfmt oxlint-tsgolint
 ```
 
-`oxlint` and `oxfmt` stay direct dependencies of the consuming repository on
-purpose: package managers link only direct dependencies into
-`node_modules/.bin`, and the editor integration resolves the binaries from
-there. `oxlint-tsgolint` is what makes `options.typeAware` work — the
-configuration alone does not pull it in.
+Keep all three tools as direct dependencies. Editor integration resolves
+`oxlint` and `oxfmt` from the consuming repository's `node_modules/.bin`, while
+`oxlint-tsgolint` is what makes `options.typeAware` work. It is also a peer of
+this package, but listing it directly keeps installs with automatic peer
+resolution disabled working the same way.
 
 ## Use
 
@@ -64,3 +64,12 @@ key would drop the shared set entirely.
 oxc releases oxlint and oxfmt together, and every agntn repository bumps them in
 lockstep. Two configuration packages would mean two update pull requests per
 repository for versions that never move independently.
+
+## Release
+
+The first publish must be manual because npm only allows a trusted publisher to
+be configured after the package exists. Run `pnpm publish --no-git-checks` for
+`0.1.0`, configure `publish.yml` as the npm trusted publisher, then use
+`pnpm release` for later versions. The release script runs the full verification,
+updates the changelog, commits, tags and pushes; the tag triggers the OIDC
+publish workflow.
