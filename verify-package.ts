@@ -128,7 +128,25 @@ try {
     join(workspace, "oxfmt.config.ts"),
     `import { defineConfig } from "oxfmt";\nimport oxfmt from "@agntn/ox/oxfmt";\n\nexport default defineConfig({ ...oxfmt });\n`,
   );
-  writeFileSync(join(workspace, "sample.ts"), `export const value = "ok";\n`);
+  writeFileSync(
+    join(workspace, "sample.ts"),
+    [
+      "export function countReadonlyInputs(",
+      "  signal: AbortSignal,",
+      "  bytes: Uint8Array,",
+      "  view: DataView,",
+      "  headers: Headers,",
+      "  request: Request,",
+      "  response: Response,",
+      "  url: URL,",
+      "  names: ReadonlyMap<string, string>,",
+      "  tags: ReadonlySet<string>,",
+      "): number {",
+      "  return [signal, bytes, view, headers, request, response, url, names, tags].length;",
+      "}",
+      "",
+    ].join("\n"),
+  );
 
   execFileSync(
     "pnpm",
@@ -166,6 +184,31 @@ try {
       {
         allow: [
           { from: "file", name: "ToolResult" },
+          {
+            from: "lib",
+            name: [
+              "AbortSignal",
+              "BigInt64Array",
+              "BigUint64Array",
+              "DataView",
+              "Float16Array",
+              "Float32Array",
+              "Float64Array",
+              "Headers",
+              "Int16Array",
+              "Int32Array",
+              "Int8Array",
+              "ReadonlyMap",
+              "ReadonlySet",
+              "Request",
+              "Response",
+              "URL",
+              "Uint16Array",
+              "Uint32Array",
+              "Uint8Array",
+              "Uint8ClampedArray",
+            ],
+          },
           {
             from: "package",
             name: "ExtensionAPI",
