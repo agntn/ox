@@ -142,18 +142,20 @@ try {
   writeFileSync(
     join(workspace, "sample.ts"),
     [
-      "export function countReadonlyInputs(",
-      "  signal: AbortSignal,",
-      "  bytes: Uint8Array,",
-      "  view: DataView,",
-      "  headers: Headers,",
-      "  request: Request,",
-      "  response: Response,",
+      "export function countBinaryInputs(signal: AbortSignal, bytes: Uint8Array, view: DataView): number {",
+      "  return [signal, bytes, view].length;",
+      "}",
+      "",
+      "export function countFetchInputs(headers: Headers, request: Request, response: Response): number {",
+      "  return [headers, request, response].length;",
+      "}",
+      "",
+      "export function countLookupInputs(",
       "  url: URL,",
       "  names: ReadonlyMap<string, string>,",
       "  tags: ReadonlySet<string>,",
       "): number {",
-      "  return [signal, bytes, view, headers, request, response, url, names, tags].length;",
+      "  return [url, names, tags].length;",
       "}",
       "",
     ].join("\n"),
@@ -185,6 +187,7 @@ try {
 
   assert.deepEqual(rules.complexity, ["deny", [{ max: 9, variant: "classic" }]]);
   assert.deepEqual(rules["max-depth"], ["deny", [{ max: 4 }]]);
+  assert.deepEqual(rules["max-params"], ["deny", [{ max: 3 }]]);
   assert.deepEqual(rules["typescript/prefer-nullish-coalescing"], [
     "deny",
     [{ ignorePrimitives: { string: true } }],

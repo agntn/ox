@@ -36,6 +36,7 @@ const config: OxlintConfig = {
     complexity: ["error", { max: 9, variant: "classic" }],
     eqeqeq: ["error", "always"],
     "max-depth": ["error", { max: 4 }],
+    "max-params": ["error", { max: 3 }],
     "no-constructor-return": "error",
     "no-loop-func": "error",
     "no-self-compare": "error",

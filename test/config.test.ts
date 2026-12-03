@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -92,6 +92,28 @@ describe("oxlint config", () => {
     const effective = printOxlintConfig(directory);
 
     expect(effective.rules["complexity"]).toEqual(["deny", [{ max: 9, variant: "classic" }]]);
+  });
+
+  it("allows two positional parameters plus options, not a fourth", () => {
+    const directory = stage(".oxlintrc.json", {
+      rules: { "max-params": oxlint.rules?.["max-params"] },
+    });
+    writeFileSync(
+      join(directory, "sample.ts"),
+      [
+        "export const fits = (a: number, b: number, options: { c: number }) => a + b + options.c;",
+        'export const tooMany = "x".replaceAll("x", (m: string, p: string, i: number, s: string) => m + p + i + s);',
+        "",
+      ].join("\n"),
+    );
+
+    const report = spawnSync(join(root, "node_modules/.bin/oxlint"), ["sample.ts"], {
+      cwd: directory,
+      encoding: "utf8",
+    });
+
+    expect(report.stdout.match(/eslint\(max-params\)/g)).toHaveLength(1);
+    expect(report.stdout).toContain("too many parameters (4). Maximum allowed is 3");
   });
 
   it("uses the complete shared policy in this repository", () => {
