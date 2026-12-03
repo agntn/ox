@@ -44,14 +44,14 @@
     "release": "pnpm run verify && changelogen --release --push --clean"
   },
   "devDependencies": {
-    "@types/node": "26.2.0",
-    "changelogen": "0.6.2",
-    "obuild": "0.4.38",
-    "oxfmt": "0.63.0",
-    "oxlint": "1.78.0",
-    "oxlint-tsgolint": "^7.0.2001",
-    "typescript": "7.0.2",
-    "vitest": "4.1.10"
+    "@types/node": "catalog:dev",
+    "changelogen": "catalog:dev",
+    "obuild": "catalog:dev",
+    "oxfmt": "catalog:dev",
+    "oxlint": "catalog:dev",
+    "oxlint-tsgolint": "catalog:dev",
+    "typescript": "catalog:dev",
+    "vitest": "catalog:dev"
   },
   "peerDependencies": {
     "oxfmt": ">=0.63.0",
@@ -61,5 +61,5 @@
   "engines": {
     "node": ">=24"
   },
-  "packageManager": "pnpm@11.22.0"
+  "packageManager": "pnpm@12.26.0"
 }
