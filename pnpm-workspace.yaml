@@ -6,7 +6,6 @@ allowBuilds:
 catalogs:
   dev:
     "@types/node": 26.2.0
-    changelogen: 0.6.2
     obuild: 0.4.38
     oxfmt: 0.63.0
     oxlint: 1.78.0
