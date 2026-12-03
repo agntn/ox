@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
@@ -16,8 +16,19 @@ function isRecord(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function readDependencyVersions(): DependencyVersions {
-  const manifest: unknown = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+/**
+ * Reads tool versions from the packed manifest, where `catalog:` is already resolved.
+ *
+ * @param {string} tarball - Packed tarball path.
+ * @returns {DependencyVersions} Versions the consumer installs.
+ */
+function readDependencyVersions(tarball: string): DependencyVersions {
+  const packed = execFileSync("tar", ["-xOf", tarball, "package/package.json"], {
+    encoding: "utf8",
+  });
+  assert.doesNotMatch(packed, /"catalog:/, "the packed manifest must not leak catalog specifiers");
+
+  const manifest: unknown = JSON.parse(packed);
   if (!isRecord(manifest)) {
     throw new TypeError("package.json must contain an object");
   }
@@ -84,7 +95,7 @@ try {
     "package/package.json",
   ]);
 
-  const versions = readDependencyVersions();
+  const versions = readDependencyVersions(tarball);
   writeFileSync(
     join(workspace, "package.json"),
     `${JSON.stringify(
