@@ -67,9 +67,11 @@ repository for versions that never move independently.
 
 ## Release
 
-The first publish must be manual because npm only allows a trusted publisher to
-be configured after the package exists. Run `pnpm publish --no-git-checks` for
-`0.1.0`, configure `publish.yml` as the npm trusted publisher, then use
-`pnpm release` for later versions. The release script runs the full verification,
-updates the changelog, commits, tags and pushes; the tag triggers the OIDC
-publish workflow.
+Every push to main refreshes a draft release PR through
+[uppt](https://github.com/danielroe/uppt), with versions and notes from
+conventional commits since the last tag. Edit either in the PR, then merge it.
+
+No local script pushing commits and tags from your machine. Much better.
+
+The tag runs `pnpm verify`, packs, and stages the npm publish. The last word?
+Approve it on npmjs.com with 2FA.

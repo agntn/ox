@@ -7,8 +7,8 @@ Keep AGENTS.md updated with project status.
 - The shared oxlint policy is complete and verified: it mirrors the rule set that `_template` and `web` already run.
 - The shared oxfmt policy ships empty on purpose — every repository currently formats on oxfmt defaults.
 - The packed artifact is verified in an isolated consumer against its runtime exports, declarations, tool loading and effective rule options.
-- CI actions are immutable pins, and the tag workflow verifies the full package before OIDC publication.
-- The package is not published yet; no repository consumes it. The first npm publish must be manual before npm can accept the trusted publisher.
+- CI actions are immutable pins, and the release workflow verifies the full package on the tag before the staged OIDC publish.
+- 0.1.0 is on npm. Later versions come from the uppt release PR that every push to `main` refreshes.
 
 ## Stack
 
@@ -18,7 +18,7 @@ Keep AGENTS.md updated with project status.
 - **Test**: vitest
 - **Lint**: oxlint + oxfmt, configured by this package's own sources
 - **Typecheck**: tsc (native TypeScript 7)
-- **Release**: changelogen
+- **Release**: uppt
 - **Package manager**: pnpm
 
 ## Scripts
@@ -32,7 +32,6 @@ Keep AGENTS.md updated with project status.
 - `pnpm lint:fix` - auto-fix lint + format
 - `pnpm typecheck` - type checking
 - `pnpm verify` - run every local release gate
-- `pnpm release` - verify, update the changelog, commit, tag and push
 
 ## Structure
 
