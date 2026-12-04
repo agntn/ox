@@ -4,17 +4,40 @@ Shared oxlint and oxfmt configuration for agntn repositories.
 
 ## Install
 
+Using Vite+? Install the config and let `vite-plus` carry the tools.
+
+```sh
+pnpm add -D @agntn/ox vite-plus
+```
+
+It already brings `oxlint`, `oxfmt` and type-aware linting. They don't need a second home.
+
+Without Vite+, the tools are on you. `pnpm` never installs optional peers.
+
 ```sh
 pnpm add -D @agntn/ox oxlint oxfmt oxlint-tsgolint
 ```
 
-Keep all three tools as direct dependencies. Editor integration resolves
-`oxlint` and `oxfmt` from the consuming repository's `node_modules/.bin`, while
-`oxlint-tsgolint` is what makes `options.typeAware` work. It is also a peer of
-this package, but listing it directly keeps installs with automatic peer
-resolution disabled working the same way.
+Your editor resolves `oxlint` and `oxfmt` from the repo's `node_modules/.bin`.
+`oxlint-tsgolint` makes `options.typeAware` work there.
 
 ## Use
+
+Spread the config into `vite.config.ts`:
+
+```ts
+// vite.config.ts
+import oxfmt from "@agntn/ox/oxfmt";
+import oxlint from "@agntn/ox/oxlint";
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({
+  fmt: { ...oxfmt, ignorePatterns: ["dist", "coverage"] },
+  lint: { ...oxlint, rules: { ...oxlint.rules }, ignorePatterns: ["dist", "coverage"] },
+});
+```
+
+Without Vite+, use these standalone configs:
 
 ```ts
 // oxlint.config.ts
@@ -39,8 +62,8 @@ export default defineConfig({
 });
 ```
 
-Delete `.oxlintrc.json` and `.oxfmtrc.json` when migrating. Both tools refuse to
-start when a JSON and a TypeScript configuration sit in the same directory.
+When migrating, delete `.oxlintrc.json` and `.oxfmtrc.json`. Both tools refuse to
+start with JSON and TypeScript configs in the same directory.
 
 ## What belongs where
 
