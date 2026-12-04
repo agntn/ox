@@ -233,6 +233,7 @@ try {
               "Uint8ClampedArray",
             ],
           },
+          { from: "package", name: "ToolDefinition", package: "@agntn/tools" },
           {
             from: "package",
             name: "ExtensionAPI",
