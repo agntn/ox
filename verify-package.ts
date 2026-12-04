@@ -168,6 +168,10 @@ try {
       "  return [url, names, tags].length;",
       "}",
       "",
+      "export function countIterated(values: Iterable<string>): number {",
+      "  return [...values].length;",
+      "}",
+      "",
     ].join("\n"),
   );
 
@@ -222,6 +226,7 @@ try {
               "Int16Array",
               "Int32Array",
               "Int8Array",
+              "Iterable",
               "ReadonlyMap",
               "ReadonlySet",
               "Request",
