@@ -11,9 +11,12 @@ catalogs:
     oxlint: 1.78.0
     oxlint-tsgolint: "^7.0.2001"
     typescript: 7.0.2
-    vitest: 4.1.10
+    vite: npm:@voidzero-dev/vite-plus-core@8.4.0
+    vite-plus: 1.9.0
 
 cleanupUnusedCatalogs: true
 
 # Keeps pnpm 12's env document out of the lockfile. GitHub reads that one as zero dependencies.
 pmOnFail: ignore
+overrides:
+  vite@*: catalog:dev

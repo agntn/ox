@@ -15,8 +15,8 @@ Keep AGENTS.md updated with project status.
 - **Runtime**: Node.js >= 26
 - **Language**: TypeScript (strict)
 - **Build**: obuild (zero-config ESM builder)
-- **Test**: vitest
-- **Lint**: oxlint + oxfmt, configured by this package's own sources
+- **Test**: Vite+ (`vp test`)
+- **Lint**: Vite+ (`vp lint`, `vp fmt`), configured by this package's own sources
 - **Typecheck**: tsc (native TypeScript 7)
 - **Release**: uppt
 - **Package manager**: pnpm
@@ -38,8 +38,7 @@ Keep AGENTS.md updated with project status.
 ```
 src/oxlint.ts     - shared oxlint policy
 src/oxfmt.ts      - shared oxfmt policy
-oxlint.config.ts  - this repository lints itself with src/oxlint.ts
-oxfmt.config.ts   - this repository formats itself with src/oxfmt.ts
+vite.config.ts    - this repository lints and formats itself with src/oxlint.ts and src/oxfmt.ts
 test/              - source-level tests
 verify-package.ts - packed consumer verification
 dist/              - build output (generated)
