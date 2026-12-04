@@ -32,12 +32,12 @@
   "scripts": {
     "build": "obuild",
     "dev": "obuild --stub",
-    "lint": "oxlint . && oxfmt --check .",
-    "lint:fix": "oxlint . --fix && oxfmt .",
+    "lint": "vp lint && vp fmt --check",
+    "lint:fix": "vp lint --fix && vp fmt",
     "typecheck": "tsc --noEmit",
-    "test": "vitest --run",
+    "test": "vp test run",
     "test:package": "node verify-package.ts",
-    "test:watch": "vitest",
+    "test:watch": "vp test watch",
     "verify": "pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run test:package",
     "prepack": "pnpm run build",
     "prepublishOnly": "pnpm run verify"
@@ -49,7 +49,7 @@
     "oxlint": "catalog:dev",
     "oxlint-tsgolint": "catalog:dev",
     "typescript": "catalog:dev",
-    "vitest": "catalog:dev"
+    "vite-plus": "catalog:dev"
   },
   "peerDependencies": {
     "oxfmt": ">=0.63.0",

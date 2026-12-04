@@ -3,13 +3,16 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import oxfmt from "../src/oxfmt.ts";
 import oxlint from "../src/oxlint.ts";
 
 const root = join(import.meta.dirname, "..");
 const stagedDirectories = new Set<string>();
+
+/** `vp test` sets VP_VERSION, which makes oxlint and oxfmt skip the staged rc file for a Vite+ config. */
+const { VP_VERSION: _vitePlus, ...standaloneEnv } = process.env;
 
 type EffectiveConfig = {
   options?: { typeAware?: boolean };
@@ -57,18 +60,24 @@ function isEffectiveConfig(value: unknown): value is EffectiveConfig {
   );
 }
 
-function printOxlintConfig(cwd: string): EffectiveConfig {
-  const printed = execFileSync(join(root, "node_modules/.bin/oxlint"), ["--print-config"], {
-    cwd,
-    encoding: "utf8",
-    stdio: "pipe",
-  });
+function parseEffectiveConfig(printed: string): EffectiveConfig {
   const effective: unknown = JSON.parse(printed);
   if (!isEffectiveConfig(effective)) {
     throw new TypeError("oxlint must print a configuration object with rules");
   }
 
   return effective;
+}
+
+function printOxlintConfig(cwd: string): EffectiveConfig {
+  return parseEffectiveConfig(
+    execFileSync(join(root, "node_modules/.bin/oxlint"), ["--print-config"], {
+      cwd,
+      env: standaloneEnv,
+      encoding: "utf8",
+      stdio: "pipe",
+    }),
+  );
 }
 
 describe("oxlint config", () => {
@@ -82,6 +91,7 @@ describe("oxlint config", () => {
     expect(() =>
       execFileSync(join(root, "node_modules/.bin/oxlint"), ["--print-config"], {
         cwd: directory,
+        env: standaloneEnv,
         stdio: "pipe",
       }),
     ).not.toThrow();
@@ -109,6 +119,7 @@ describe("oxlint config", () => {
 
     const report = spawnSync(join(root, "node_modules/.bin/oxlint"), ["sample.ts"], {
       cwd: directory,
+      env: standaloneEnv,
       encoding: "utf8",
     });
 
@@ -165,6 +176,7 @@ describe("oxlint config", () => {
 
     const report = spawnSync(join(root, "node_modules/.bin/oxlint"), ["sample.ts"], {
       cwd: directory,
+      env: standaloneEnv,
       encoding: "utf8",
     });
 
@@ -217,6 +229,7 @@ describe("oxlint config", () => {
 
     const report = spawnSync(join(root, "node_modules/.bin/oxlint"), ["sample.ts"], {
       cwd: directory,
+      env: standaloneEnv,
       encoding: "utf8",
     });
 
@@ -252,6 +265,7 @@ describe("oxlint config", () => {
 
     const report = spawnSync(join(root, "node_modules/.bin/oxlint"), ["sample.ts"], {
       cwd: directory,
+      env: standaloneEnv,
       encoding: "utf8",
     });
 
@@ -287,6 +301,7 @@ describe("oxlint config", () => {
 
     const report = spawnSync(join(root, "node_modules/.bin/oxlint"), ["sample.ts"], {
       cwd: directory,
+      env: standaloneEnv,
       encoding: "utf8",
     });
 
@@ -295,7 +310,13 @@ describe("oxlint config", () => {
   });
 
   it("uses the complete shared policy in this repository", () => {
-    const effective = printOxlintConfig(root);
+    const effective = parseEffectiveConfig(
+      execFileSync(join(root, "node_modules/.bin/vp"), ["lint", "--print-config"], {
+        cwd: root,
+        encoding: "utf8",
+        stdio: "pipe",
+      }),
+    );
 
     expect(effective.options?.typeAware).toBe(true);
     expect(effective.rules["complexity"]).toEqual(["deny", [{ max: 9, variant: "classic" }]]);
@@ -315,6 +336,7 @@ describe("oxfmt config", () => {
       ["--stdin-filepath", "sample.ts"],
       {
         cwd: directory,
+        env: standaloneEnv,
         encoding: "utf8",
         input: "const value = 1;\n",
         stdio: ["pipe", "pipe", "pipe"],
