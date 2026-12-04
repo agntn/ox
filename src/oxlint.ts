@@ -85,6 +85,7 @@ const config = {
               "Int32Array",
               "Int8Array",
               "Iterable",
+              "Promise",
               "ReadonlyMap",
               "ReadonlySet",
               "Request",

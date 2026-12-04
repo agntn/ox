@@ -259,6 +259,41 @@ describe("oxlint config", () => {
     expect(report.stdout).toContain("sample.ts:6:");
   });
 
+  it("lets a helper await any Promise, not a mutable Map", () => {
+    const directory = stage(".oxlintrc.json", {
+      options: { typeAware: true },
+      plugins: ["typescript"],
+      rules: {
+        "typescript/prefer-readonly-parameter-types":
+          oxlint.rules["typescript/prefer-readonly-parameter-types"],
+      },
+    });
+    writeFileSync(
+      join(directory, "tsconfig.json"),
+      JSON.stringify({ compilerOptions: { module: "nodenext", strict: true, target: "esnext" } }),
+    );
+    writeFileSync(
+      join(directory, "sample.ts"),
+      [
+        "export async function settle(pending: Promise<number>): Promise<number> {",
+        "  return (await pending) + 1;",
+        "}",
+        "export const later = (pending: Promise<string>): Promise<number> =>",
+        "  pending.then((text) => text.length);",
+        "export const size = (values: Map<string, number>): number => values.size;",
+        "",
+      ].join("\n"),
+    );
+
+    const report = spawnSync(join(root, "node_modules/.bin/oxlint"), ["sample.ts"], {
+      cwd: directory,
+      encoding: "utf8",
+    });
+
+    expect(report.stdout.match(/prefer-readonly-parameter-types/g)).toHaveLength(1);
+    expect(report.stdout).toContain("sample.ts:6:");
+  });
+
   it("uses the complete shared policy in this repository", () => {
     const effective = printOxlintConfig(root);
 
