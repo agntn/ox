@@ -172,6 +172,58 @@ describe("oxlint config", () => {
     expect(report.stdout).toContain("sample.ts:5:");
   });
 
+  it("lets a function take the OMP Theme from either host layout, not a lookalike", () => {
+    const directory = stage(".oxlintrc.json", {
+      options: { typeAware: true },
+      plugins: ["typescript"],
+      rules: {
+        "typescript/prefer-readonly-parameter-types":
+          oxlint.rules["typescript/prefer-readonly-parameter-types"],
+      },
+    });
+    const theme = "export interface Theme {\n  fg(color: string, text: string): string;\n}\n";
+    const packages: Record<string, string> = {
+      "@oh-my-pi/pi-coding-agent": theme.replace("interface", "declare class"),
+      "@oh-my-pi/pi-tui": theme,
+      "@oh-my-pi/omp-19": 'export type { Theme } from "@oh-my-pi/pi-tui";\n',
+      "@agntn/lookalike": theme,
+    };
+    for (const [name, types] of Object.entries(packages)) {
+      const packageDirectory = join(directory, "node_modules", name);
+      mkdirSync(packageDirectory, { recursive: true });
+      writeFileSync(
+        join(packageDirectory, "package.json"),
+        JSON.stringify({ name, types: "index.d.ts" }),
+      );
+      writeFileSync(join(packageDirectory, "index.d.ts"), types);
+    }
+    writeFileSync(
+      join(directory, "tsconfig.json"),
+      JSON.stringify({ compilerOptions: { module: "nodenext", strict: true } }),
+    );
+    writeFileSync(
+      join(directory, "sample.ts"),
+      [
+        'import type { Theme as Omp18 } from "@oh-my-pi/pi-coding-agent";',
+        'import type { Theme as Omp19 } from "@oh-my-pi/omp-19";',
+        'import type { Theme as Lookalike } from "@agntn/lookalike";',
+        "",
+        'export const old = (theme: Omp18): string => theme.fg("accent", "old");',
+        'export const current = (theme: Omp19): string => theme.fg("accent", "new");',
+        'export const fake = (theme: Lookalike): string => theme.fg("accent", "fake");',
+        "",
+      ].join("\n"),
+    );
+
+    const report = spawnSync(join(root, "node_modules/.bin/oxlint"), ["sample.ts"], {
+      cwd: directory,
+      encoding: "utf8",
+    });
+
+    expect(report.stdout.match(/prefer-readonly-parameter-types/g)).toHaveLength(1);
+    expect(report.stdout).toContain("sample.ts:7:");
+  });
+
   it("lets a function loop over any Iterable, not a mutable Set", () => {
     const directory = stage(".oxlintrc.json", {
       options: { typeAware: true },
