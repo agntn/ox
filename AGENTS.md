@@ -12,7 +12,7 @@ Keep AGENTS.md updated with project status.
 
 ## Stack
 
-- **Runtime**: Node.js 26 for development and release; >= 24 supported
+- **Runtime**: Node.js >= 26
 - **Language**: TypeScript (strict)
 - **Build**: obuild (zero-config ESM builder)
 - **Test**: vitest
