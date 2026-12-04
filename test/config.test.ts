@@ -116,6 +116,12 @@ describe("oxlint config", () => {
     expect(report.stdout).toContain("too many parameters (4). Maximum allowed is 3");
   });
 
+  it("hands the readonly allow list to a consumer without a guard", () => {
+    const [, options] = oxlint.rules["typescript/prefer-readonly-parameter-types"];
+
+    expect(options.allow).toContainEqual({ from: "file", name: "ToolResult" });
+  });
+
   it("uses the complete shared policy in this repository", () => {
     const effective = printOxlintConfig(root);
 

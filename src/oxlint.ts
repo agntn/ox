@@ -27,7 +27,7 @@ import type { OxlintConfig } from "oxlint";
  * `options.typeAware` needs `oxlint-tsgolint` installed in the consuming
  * repository; the configuration alone does not pull it in.
  */
-const config: OxlintConfig = {
+const config = {
   options: {
     typeAware: true,
   },
@@ -136,6 +136,6 @@ const config: OxlintConfig = {
     "unicorn/prefer-top-level-await": "error",
     "unicorn/prefer-type-error": "error",
   },
-};
+} as const satisfies OxlintConfig;
 
 export default config;
