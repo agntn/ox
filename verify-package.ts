@@ -140,6 +140,16 @@ try {
     `import { defineConfig } from "oxfmt";\nimport oxfmt from "@agntn/ox/oxfmt";\n\nexport default defineConfig({ ...oxfmt });\n`,
   );
   writeFileSync(
+    join(workspace, "allow.ts"),
+    [
+      'import oxlint from "@agntn/ox/oxlint";',
+      "",
+      'const [, options] = oxlint.rules["typescript/prefer-readonly-parameter-types"];',
+      'export const allow = [...options.allow, { from: "lib", name: "Promise" }] as const;',
+      "",
+    ].join("\n"),
+  );
+  writeFileSync(
     join(workspace, "sample.ts"),
     [
       "export function countBinaryInputs(signal: AbortSignal, bytes: Uint8Array, view: DataView): number {",
