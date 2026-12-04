@@ -1,6 +1,6 @@
 {
   "name": "@agntn/ox",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Shared oxlint and oxfmt configuration for agntn repositories",
   "homepage": "https://github.com/agntn/ox#readme",
   "bugs": "https://github.com/agntn/ox/issues",
