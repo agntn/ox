@@ -104,9 +104,10 @@ const config = {
           },
           {
             from: "package",
-            name: ["ExtensionAPI", "ToolDefinition"],
+            name: ["ExtensionAPI", "Theme", "ToolDefinition"],
             package: "@oh-my-pi/pi-coding-agent",
           },
+          { from: "package", name: "Theme", package: "@oh-my-pi/pi-tui" },
         ],
         ignoreInferredTypes: true,
       },
