@@ -58,7 +58,7 @@ dist/              - build output (generated)
 
 - Consuming repositories keep `oxlint`, `oxfmt` and `oxlint-tsgolint` as direct dev dependencies. The editor needs local `oxlint` and `oxfmt` binaries, while the explicit `oxlint-tsgolint` entry avoids relying on automatic peer installation.
 - `ignorePatterns` is the only setting expected to stay repository-local.
-- `prefer-readonly-parameter-types` lets through the lib types nobody can freeze: typed arrays, `DataView`, `AbortSignal`, `Headers`, `Request`, `Response`, `URL`, plus `ReadonlyMap` and `ReadonlySet`, which the rule calls mutable despite the name. Repositories drop their local copies of these after the next release.
+- `prefer-readonly-parameter-types` lets through the lib types nobody can freeze: typed arrays, `DataView`, `AbortSignal`, `Headers`, `Request`, `Response`, `URL`, plus `ReadonlyMap` and `ReadonlySet`, which the rule calls mutable despite the name. `Iterable` is in too: the rule counts `[Symbol.iterator]` as a way to mutate, though a `for...of` loop changes nothing. Repositories drop their local copies of these after the next release.
 - Consumers compose by spreading, not through `extends`: oxlint 1.78.0 inherits rule severity through `extends` but drops rule options, in the JSON and TypeScript paths alike. Verified against `oxlint --print-config`.
 
 ## Contributions

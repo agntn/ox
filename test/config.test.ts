@@ -172,6 +172,41 @@ describe("oxlint config", () => {
     expect(report.stdout).toContain("sample.ts:5:");
   });
 
+  it("lets a function loop over any Iterable, not a mutable Set", () => {
+    const directory = stage(".oxlintrc.json", {
+      options: { typeAware: true },
+      plugins: ["typescript"],
+      rules: {
+        "typescript/prefer-readonly-parameter-types":
+          oxlint.rules["typescript/prefer-readonly-parameter-types"],
+      },
+    });
+    writeFileSync(
+      join(directory, "tsconfig.json"),
+      JSON.stringify({ compilerOptions: { module: "nodenext", strict: true, target: "esnext" } }),
+    );
+    writeFileSync(
+      join(directory, "sample.ts"),
+      [
+        "export function total(values: Iterable<number>): number {",
+        "  let sum = 0;",
+        "  for (const value of values) sum += value;",
+        "  return sum;",
+        "}",
+        "export const size = (values: Set<number>): number => values.size;",
+        "",
+      ].join("\n"),
+    );
+
+    const report = spawnSync(join(root, "node_modules/.bin/oxlint"), ["sample.ts"], {
+      cwd: directory,
+      encoding: "utf8",
+    });
+
+    expect(report.stdout.match(/prefer-readonly-parameter-types/g)).toHaveLength(1);
+    expect(report.stdout).toContain("sample.ts:6:");
+  });
+
   it("uses the complete shared policy in this repository", () => {
     const effective = printOxlintConfig(root);
 
