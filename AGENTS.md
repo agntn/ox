@@ -55,7 +55,7 @@ dist/              - build output (generated)
 
 ## Consumers
 
-- Consuming repositories keep `oxlint`, `oxfmt` and `oxlint-tsgolint` as direct dev dependencies. The editor needs local `oxlint` and `oxfmt` binaries, while the explicit `oxlint-tsgolint` entry avoids relying on automatic peer installation.
+- All three tool peers are optional, because a Vite+ consumer gets `oxlint`, `oxfmt` and type-aware linting from `vite-plus` alone. A consumer on standalone `oxlint` keeps `oxlint`, `oxfmt` and `oxlint-tsgolint` as direct dev dependencies: the editor needs local binaries, and pnpm never auto-installs an optional peer.
 - `ignorePatterns` is the only setting expected to stay repository-local.
 - `prefer-readonly-parameter-types` lets through the lib types nobody can freeze: typed arrays, `DataView`, `AbortSignal`, `Headers`, `Request`, `Response`, `URL`, plus `ReadonlyMap` and `ReadonlySet`, which the rule calls mutable despite the name. `Iterable` is in too: the rule counts `[Symbol.iterator]` as a way to mutate, though a `for...of` loop changes nothing. So is `Promise`, which a helper can only await or chain. Repositories drop their local copies of these after the next release.
 - Consumers compose by spreading, not through `extends`: oxlint 1.78.0 inherits rule severity through `extends` but drops rule options, in the JSON and TypeScript paths alike. Verified against `oxlint --print-config`.

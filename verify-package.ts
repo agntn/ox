@@ -17,6 +17,21 @@ function isRecord(value: unknown): value is JsonRecord {
 }
 
 /**
+ * Vite+ ships its own oxlint and oxfmt, so a consumer on it should not be told to install them again.
+ *
+ * @param {Readonly<JsonRecord>} manifest - Packed package manifest.
+ */
+function assertOptionalPeers(manifest: Readonly<JsonRecord>): void {
+  const meta = manifest.peerDependenciesMeta;
+  for (const name of ["oxfmt", "oxlint", "oxlint-tsgolint"]) {
+    assert.ok(
+      isRecord(meta) && isRecord(meta[name]) && meta[name].optional === true,
+      `${name} must be an optional peer`,
+    );
+  }
+}
+
+/**
  * Reads tool versions from the packed manifest, where `catalog:` is already resolved.
  *
  * @param {string} tarball - Packed tarball path.
@@ -32,6 +47,7 @@ function readDependencyVersions(tarball: string): DependencyVersions {
   if (!isRecord(manifest)) {
     throw new TypeError("package.json must contain an object");
   }
+  assertOptionalPeers(manifest);
 
   const dependencies = manifest.devDependencies;
   if (!isRecord(dependencies)) {

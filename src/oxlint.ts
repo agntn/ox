@@ -24,8 +24,8 @@ import type { OxlintConfig } from "oxlint";
  * list. Spreading composes the object before oxlint ever sees it, so the
  * options survive.
  *
- * `options.typeAware` needs `oxlint-tsgolint` installed in the consuming
- * repository; the configuration alone does not pull it in.
+ * Vite+ brings its own type-aware linting. Without it, `options.typeAware`
+ * needs `oxlint-tsgolint` installed in the consuming repository.
  */
 const config = {
   options: {
