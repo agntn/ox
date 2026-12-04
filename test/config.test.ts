@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -120,6 +120,56 @@ describe("oxlint config", () => {
     const [, options] = oxlint.rules["typescript/prefer-readonly-parameter-types"];
 
     expect(options.allow).toContainEqual({ from: "file", name: "ToolResult" });
+  });
+
+  it("lets a function take the family ToolDefinition, not a lookalike", () => {
+    const directory = stage(".oxlintrc.json", {
+      options: { typeAware: true },
+      plugins: ["typescript"],
+      rules: {
+        "typescript/prefer-readonly-parameter-types":
+          oxlint.rules["typescript/prefer-readonly-parameter-types"],
+      },
+    });
+    const definition = [
+      "export interface ToolDefinition {",
+      "  readonly name: string;",
+      "  execute(input: unknown): Promise<unknown>;",
+      "}",
+      "",
+    ].join("\n");
+    for (const name of ["tools", "lookalike"]) {
+      const packageDirectory = join(directory, "node_modules/@agntn", name);
+      mkdirSync(packageDirectory, { recursive: true });
+      writeFileSync(
+        join(packageDirectory, "package.json"),
+        JSON.stringify({ name: `@agntn/${name}`, types: "index.d.ts" }),
+      );
+      writeFileSync(join(packageDirectory, "index.d.ts"), definition);
+    }
+    writeFileSync(
+      join(directory, "tsconfig.json"),
+      JSON.stringify({ compilerOptions: { module: "nodenext", strict: true } }),
+    );
+    writeFileSync(
+      join(directory, "sample.ts"),
+      [
+        'import type { ToolDefinition } from "@agntn/tools";',
+        'import type { ToolDefinition as Lookalike } from "@agntn/lookalike";',
+        "",
+        "export const toolName = (tool: ToolDefinition): string => tool.name;",
+        "export const lookalikeName = (tool: Lookalike): string => tool.name;",
+        "",
+      ].join("\n"),
+    );
+
+    const report = spawnSync(join(root, "node_modules/.bin/oxlint"), ["sample.ts"], {
+      cwd: directory,
+      encoding: "utf8",
+    });
+
+    expect(report.stdout.match(/prefer-readonly-parameter-types/g)).toHaveLength(1);
+    expect(report.stdout).toContain("sample.ts:5:");
   });
 
   it("uses the complete shared policy in this repository", () => {
