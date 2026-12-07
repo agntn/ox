@@ -7,7 +7,7 @@ catalogs:
   dev:
     "@types/node": 26.6.11
     obuild: 0.4.45
-    oxfmt: 0.81.0
+    oxfmt: 0.82.0
     oxlint: 1.78.0
     oxlint-tsgolint: "^7.0.2001"
     typescript: 7.0.2
