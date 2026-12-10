@@ -5,7 +5,7 @@ allowBuilds:
 
 catalogs:
   dev:
-    "@types/node": 26.6.11
+    "@types/node": 26.6.12
     obuild: 0.4.45
     oxfmt: 0.81.0
     oxlint: 1.78.0
